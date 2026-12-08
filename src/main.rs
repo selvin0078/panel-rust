@@ -161,14 +161,14 @@ fn send_cmd(state: &Arc<Mutex<ServerState>>, command: &str) -> Result<(), String
     if !st.is_running() {
         return Err("El servidor esta apagado.".into());
     }
-    if let Some(ref mut sin) = st.stdin {
-        writeln!(sin, "{command}").map_err(|e| e.to_string())?;
-        sin.flush().map_err(|e| e.to_string())?;
-        st.push_log(format!("> {command}"));
-        Ok(())
+    let write_res = if let Some(ref mut sin) = st.stdin {
+        writeln!(sin, "{command}").and_then(|_| sin.flush())
     } else {
-        Err("No hay stdin disponible.".into())
-    }
+        return Err("No hay stdin disponible.".into());
+    };
+    write_res.map_err(|e| e.to_string())?;
+    st.push_log(format!("> {command}"));
+    Ok(())
 }
 
 fn send_http(mut stream: TcpStream, status: &str, content_type: &str, body: &[u8]) {
