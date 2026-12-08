@@ -261,7 +261,7 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
                 killed = true;
             }
             if killed {
-                st.push_log("[PANEL] Proceso terminado forzadamente.");
+                st.push_log("[PANEL] Proceso terminado forzadamente.".to_string());
             }
             st.child = None;
             st.stdin = None;
