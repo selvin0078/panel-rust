@@ -35,20 +35,22 @@ impl ServerState {
     }
 
     fn is_running(&mut self) -> bool {
+        let mut exit_msg = None;
         if let Some(ref mut c) = self.child {
             match c.try_wait() {
                 Ok(Some(status)) => {
-                    self.push_log(format!("[PANEL] Servidor detenido ({status})"));
-                    self.child = None;
-                    self.stdin = None;
-                    false
+                    exit_msg = Some(format!("[PANEL] Servidor detenido ({status})"));
                 }
-                Ok(None) => true,
-                Err(_) => false,
+                Ok(None) => return true,
+                Err(_) => return false,
             }
-        } else {
-            false
         }
+        if let Some(msg) = exit_msg {
+            self.push_log(msg);
+            self.child = None;
+            self.stdin = None;
+        }
+        false
     }
 }
 
@@ -253,8 +255,12 @@ fn handle_client(mut stream: TcpStream, state: Arc<Mutex<ServerState>>) {
         },
         ("POST", "/api/kill") => {
             let mut st = state.lock().unwrap();
+            let mut killed = false;
             if let Some(ref mut c) = st.child {
                 let _ = c.kill();
+                killed = true;
+            }
+            if killed {
                 st.push_log("[PANEL] Proceso terminado forzadamente.");
             }
             st.child = None;
